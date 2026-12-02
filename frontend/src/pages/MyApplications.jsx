@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import API from "../services/api";
 import { motion } from "framer-motion";
 
 function MyApplications() {
@@ -29,8 +29,8 @@ function MyApplications() {
 
             const userId = user._id || user.id;
 
-            const res = await axios.get(
-                `https://smarthire-ai-vm20.onrender.com/api/applications/my/${userId}`
+            const res = await API.get(
+                `/applications/my/${userId}`
             );
 
             console.log(
@@ -84,8 +84,8 @@ function MyApplications() {
 
         try {
 
-            await axios.delete(
-                `https://smarthire-ai-vm20.onrender.com/api/applications/delete/${id}`
+            await API.delete(
+                `/applications/delete/${id}`
             );
 
             alert(

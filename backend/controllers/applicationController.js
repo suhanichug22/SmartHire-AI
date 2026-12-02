@@ -265,6 +265,7 @@ const getMyApplications = async (req, res) => {
             await Application.find({
                 userId
             })
+            .sort({ appliedAt: -1, _id: -1 })
             .populate("jobId");
 
 

@@ -11,6 +11,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom"; //JavaScript ke through page change karne ke liye.
 import axios from "axios";
+import { startSession } from "../services/session";
 function Login() {
   const navigate = useNavigate();
 
@@ -59,32 +60,8 @@ function Login() {
       }
 
 
-      // Save login information
-  //Browser ka storage mechanism hai jisme key-value data store kar sakte hain.
-      localStorage.setItem(
-        "token",
-        response.data.token  //Backend ke response se JWT token retrieve kar raha hai.
-      );
-
-      localStorage.setItem(
-        "user",
-        JSON.stringify(response.data.user)  //localStorage directly JavaScript object store nahi karta. Isliye object ko JSON string mein convert karte hain.
-      );
-
-
       setMessage("Login successful");
-
-
-      // Role based dashboard
-      if (response.data.user.role === "recruiter") {
-
-        navigate("/recruiter-dashboard");
-
-      } else {
-
-        navigate("/dashboard");
-
-      }
+      navigate(startSession(response.data));
 
     }
     catch (error) {

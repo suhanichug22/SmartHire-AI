@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import API from "../services/api";
+import { startSession } from "../services/session";
 
 
 function Signup(){
@@ -34,13 +35,7 @@ function Signup(){
 
 
 
-            console.log(response.data);
-
-
-            alert("Signup Successful 🚀");
-
-
-            navigate("/login");
+            navigate(startSession(response.data), { replace: true });
 
 
         }

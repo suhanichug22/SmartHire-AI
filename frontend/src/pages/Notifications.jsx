@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
+import API from "../services/api";
 import { motion } from "framer-motion";
 
 function Notifications() {
 
     const [notifications, setNotifications] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
+    const [readError, setReadError] = useState(false);
 
     const user = JSON.parse(
         localStorage.getItem("user") || "null"
@@ -25,26 +27,17 @@ function Notifications() {
             return;
         }
 
+        setLoading(true);
+        setLoadError(false);
         try {
-
-            console.log("🔔 Logged in User:", user);
-            console.log("🔔 User ID:", userId);
-            console.log("🔔 Role:", user?.role);
-
-            const response = await axios.get(
-                `https://smarthire-ai-vm20.onrender.com/api/notifications/${userId}`
-            );
-
-            console.log(
-                "🔔 Notification Response:",
-                response.data
-            );
+            const response = await API.get(`/notifications/${userId}`);
 
             setNotifications(
                 response.data.notifications || []
             );
 
         } catch (error) {
+            setLoadError(true);
 
             console.log(
                 "❌ Notification Error:",
@@ -77,14 +70,13 @@ function Notifications() {
 
     const markAsRead = async (id) => {
 
+        setReadError(false);
         try {
 
-            await axios.put(
-                `https://smarthire-ai-vm20.onrender.com/api/notifications/read/${id}`
-            );
+            await API.put(`/notifications/read/${id}`);
 
-            setNotifications(
-                notifications.map(notification =>
+            setNotifications(current =>
+                current.map(notification =>
                     notification._id === id
                         ? {
                             ...notification,
@@ -95,6 +87,7 @@ function Notifications() {
             );
 
         } catch (error) {
+            setReadError(true);
 
             console.log(
                 "❌ Mark Read Error:",
@@ -150,12 +143,25 @@ function Notifications() {
 
 
 
-                {/* No Notifications */}
+                {readError && (
+                    <p className="mb-4 text-red-300" role="alert">
+                        Couldn’t mark the notification as read. Try again.
+                    </p>
+                )}
 
                 {loading ? (
 
                     <div className="bg-zinc-900 border border-white/10 rounded-2xl p-12 text-center text-gray-400" role="status">
                         Loading notifications...
+                    </div>
+
+                ) : loadError ? (
+
+                    <div className="rounded-2xl bg-zinc-900 p-12 text-center" role="alert">
+                        Couldn’t load your notifications.
+                        <button type="button" onClick={fetchNotifications} className="ml-2 text-purple-300 hover:underline">
+                            Try again
+                        </button>
                     </div>
 
                 ) : notifications.length === 0 ? (

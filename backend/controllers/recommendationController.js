@@ -1,5 +1,6 @@
 const User = require("../models/User");
 const Job = require("../models/Job");
+const { fetchAdzunaJobs } = require("../services/adzunaService");
 
 // ==========================================
 // AI JOB RECOMMENDATIONS
@@ -26,9 +27,15 @@ const getRecommendedJobs = async (req, res) => {
         );
 
         // Get only open jobs
-        const jobs = await Job.find({
-            status: "Open"
-        });
+        const [localJobs, liveJobs] = await Promise.all([
+            Job.find({ status: "Open" }),
+            fetchAdzunaJobs({ resultsPerPage: 30 })
+        ]);
+        const localExternalIds = new Set(localJobs.map(job => job.externalId));
+        const jobs = [
+            ...localJobs.map(job => job.toObject()),
+            ...liveJobs.filter(job => !localExternalIds.has(job._id))
+        ];
 
         // Calculate matching score
         const recommendedJobs = jobs.map(job => {
@@ -39,7 +46,7 @@ const getRecommendedJobs = async (req, res) => {
 
             if (jobSkills.length === 0) {
                 return {
-                    ...job.toObject(),
+                    ...job,
                     matchScore: 0,
                     matchedSkills: []
                 };
@@ -54,7 +61,7 @@ const getRecommendedJobs = async (req, res) => {
             );
 
             return {
-                ...job.toObject(),
+                ...job,
                 matchScore,
                 matchedSkills
             };

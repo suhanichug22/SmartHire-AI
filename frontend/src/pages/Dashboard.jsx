@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
+import API from "../services/api";
 
 function Dashboard() {
     const navigate = useNavigate();
@@ -14,10 +15,11 @@ function Dashboard() {
         localStorage.getItem("userId");
 
     const [applications, setApplications] = useState([]);
-    const [notifications, setNotifications] = useState([]);
+    const [notifications, setNotifications] = useState(null);
     const [interview, setInterview] = useState(null);
 
     const [loading, setLoading] = useState(true);
+    const [applicationsError, setApplicationsError] = useState(false);
     const [interviewLoading, setInterviewLoading] = useState(true);
 
     // ==========================================
@@ -40,15 +42,18 @@ function Dashboard() {
     // ==========================================
 
     const fetchApplications = async () => {
+        setLoading(true);
+        setApplicationsError(false);
         try {
-            const res = await axios.get(
-                `https://smarthire-ai-vm20.onrender.com/api/applications/my/${userId}`
+            const res = await API.get(
+                `/applications/my/${userId}`
             );
 
             setApplications(
                 res.data.applications || []
             );
         } catch (error) {
+            setApplicationsError(true);
             console.log(
                 "Applications Error:",
                 error.response?.data || error.message
@@ -64,8 +69,8 @@ function Dashboard() {
 
     const fetchNotifications = async () => {
         try {
-            const res = await axios.get(
-                `https://smarthire-ai-vm20.onrender.com/api/notifications/${userId}`
+            const res = await API.get(
+                `/notifications/${userId}`
             );
 
             setNotifications(
@@ -235,7 +240,7 @@ function Dashboard() {
         ).length;
 
     const unreadNotifications =
-        notifications.filter(
+        notifications?.filter(
             (notification) =>
                 !notification.isRead
         ).length;
@@ -599,7 +604,7 @@ function Dashboard() {
                             </div>
 
                             <div className="text-5xl font-bold">
-                                {unreadNotifications}
+                                {unreadNotifications ?? "—"}
                             </div>
 
                         </div>
@@ -648,6 +653,19 @@ function Dashboard() {
 
                         <div className="text-center py-10 text-gray-400">
                             Loading your recent applications...
+                        </div>
+
+                    ) : applicationsError ? (
+
+                        <div className="text-center py-10 text-gray-400" role="alert">
+                            Couldn’t load your recent applications.
+                            <button
+                                type="button"
+                                className="ml-2 text-purple-300 hover:underline"
+                                onClick={fetchApplications}
+                            >
+                                Try again
+                            </button>
                         </div>
 
                     ) : applications.length === 0 ? (

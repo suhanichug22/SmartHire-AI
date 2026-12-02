@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { motion } from "framer-motion";
+import { Link } from "react-router-dom";
+import API from "../services/api";
 
 function RecommendedJobs() {
 
     const [jobs, setJobs] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
 
     useEffect(() => {
 
@@ -17,64 +20,21 @@ function RecommendedJobs() {
                     localStorage.getItem("user")
                 );
 
-                console.log("CURRENT USER:", user);
-
-                if (!user) {
-
-                    console.log("User not found");
-
-                    setLoading(false);
-
-                    return;
-                }
-
-                // IMPORTANT
-                const userId = user._id || user.id;
-
-                console.log("USER ID:", userId);
+                const userId = user?._id || user?.id;
 
                 if (!userId) {
 
-                    console.log("User ID missing");
-
-                    setLoading(false);
+                    setLoadError("Log in to see jobs for your profile.");
 
                     return;
                 }
 
-                const apiBase = window.location.hostname === "localhost"
-                    ? "http://localhost:5000/api"
-                    : "https://smarthire-ai-vm20.onrender.com/api";
-
-                let res;
-                try {
-                    res = await axios.get(`${apiBase}/recommendations/${userId}`);
-                } catch (err) {
-                    res = await axios.get(`https://smarthire-ai-vm20.onrender.com/api/recommendations/${userId}`);
-                }
-
-                console.log(
-                    "RECOMMENDATION RESPONSE:",
-                    res.data
-                );
-
-                setJobs(
-                    res.data.recommendations || []
-                );
-
+                const { data } = await API.get(`/recommendations/${userId}`);
+                setJobs(data.recommendations || []);
+            } catch {
+                setLoadError("Job recommendations couldn’t load. Refresh to try again.");
+            } finally {
                 setLoading(false);
-
-            }
-
-            catch (error) {
-
-                console.log(
-                    "RECOMMENDATION ERROR:",
-                    error
-                );
-
-                setLoading(false);
-
             }
 
         };
@@ -208,22 +168,19 @@ function RecommendedJobs() {
                 </motion.div>
 
 
-                {loading ? (<div className="bg-zinc-900 rounded-3xl p-12 text-center text-gray-400" role="status">Finding jobs matched to your profile...</div>) : jobs.length === 0 ? (
+                {loading ? (<div className="bg-zinc-900 rounded-3xl p-12 text-center text-gray-400" role="status">Finding jobs matched to your profile...</div>) : loadError || jobs.length === 0 ? (
 
                     <div className="bg-zinc-900 rounded-3xl p-12 text-center">
 
                         <h2 className="text-3xl font-bold">
 
-                            No Recommended Jobs
+                            {loadError || "No open listings available right now"}
 
                         </h2>
 
-                        <p className="text-gray-400 mt-3">
-
-                            Try adding more skills to your
-                            profile.
-
-                        </p>
+                        <Link to="/jobs" className="mt-3 inline-block text-purple-300 hover:underline">
+                            Browse jobs
+                        </Link>
 
                     </div>
 
